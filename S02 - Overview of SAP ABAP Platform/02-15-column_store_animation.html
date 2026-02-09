@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Column-Store Database Animation</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .animation-area {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+            min-height: 400px;
+            position: relative;
+            border: 2px solid #e9ecef;
+        }
+
+        .text-area {
+            background: #fff;
+            border-radius: 10px;
+            padding: 25px;
+            border-left: 5px solid #4facfe;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .text-content {
+            font-size: 1.1em;
+            line-height: 1.6;
+            color: #555;
+        }
+
+        .controls {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(79, 172, 254, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Table Styles */
+        .table-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+        }
+
+        .data-table {
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 12px 15px;
+            text-align: center;
+            border: 1px solid #ddd;
+            transition: all 0.3s ease;
+        }
+
+        .data-table th {
+            background: #4facfe;
+            color: white;
+            font-weight: 600;
+        }
+
+        .data-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .highlight-row {
+            background: #fff3cd !important;
+            border: 2px solid #ffc107 !important;
+        }
+
+        .highlight-cell {
+            background: #d4edda !important;
+            border: 2px solid #28a745 !important;
+        }
+
+        .fade-out {
+            opacity: 0.3 !important;
+        }
+
+        /* Dictionary Styles */
+        .dictionary-container {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            align-items: flex-start;
+            height: 100%;
+        }
+
+        .dictionary {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .dictionary h3 {
+            margin-top: 0;
+            color: #4facfe;
+            text-align: center;
+        }
+
+        .dict-entry {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 15px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            transition: all 0.3s ease;
+        }
+
+        .dict-entry.highlight {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        /* Column Store Styles */
+        .column-store {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .column {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            min-width: 120px;
+        }
+
+        .column h4 {
+            margin-top: 0;
+            color: #4facfe;
+            text-align: center;
+            font-size: 0.9em;
+        }
+
+        .column-value {
+            padding: 8px;
+            margin: 3px 0;
+            background: #f8f9fa;
+            border-radius: 4px;
+            text-align: center;
+            border: 1px solid #ddd;
+            transition: all 0.3s ease;
+        }
+
+        .column-value.highlight {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        /* Delta Store Styles */
+        .delta-container {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+        }
+
+        .main-store,
+        .delta-store {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .main-store {
+            flex: 2;
+        }
+
+        .delta-store {
+            flex: 1;
+            border: 2px dashed #ffc107;
+        }
+
+        .store-title {
+            text-align: center;
+            color: #4facfe;
+            margin-bottom: 15px;
+        }
+
+        .merge-arrow {
+            font-size: 2em;
+            color: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .scene-indicator {
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: 600;
+            color: #4facfe;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Column-Store Database</h1>
+            <p>Interactive Animation of Database Storage Concepts</p>
+        </div>
+        
+        <div class="content">
+            <div class="scene-indicator" id="sceneIndicator">
+                Scene 1 of 16: Introduction to Row-Store Databases
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            
+            <div class="animation-area" id="animationArea">
+                <!-- Animation content will be dynamically inserted here -->
+            </div>
+            
+            <div class="text-area">
+                <div class="text-content" id="textContent">
+                    Now let's explore column-store databases. In relational databases, information is normally stored in two-dimensional tables. Each table contains several rows, and every row is divided into columns. This logical idea also describes how the data is stored physically: one row is saved, then the next, and so on.
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button class="btn" id="playBtn" onclick="startAnimation()">Play Animation</button>
+                <button class="btn" id="pauseBtn" onclick="pauseAnimation()" disabled>Pause</button>
+                <button class="btn" id="resetBtn" onclick="resetAnimation()">Reset</button>
+                <button class="btn" id="nextBtn" onclick="nextScene()">Next Scene</button>
+                <button class="btn" id="prevBtn" onclick="prevScene()" disabled>Previous Scene</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Animation data and state
+        let currentScene = 0;
+        let isPlaying = false;
+        let animationTimeout;
+        let sceneTimeout;
+
+        const scenes = [
+            {
+                title: "Introduction to Row-Store Databases",
+                text: "Now let's explore column-store databases. In relational databases, information is normally stored in two-dimensional tables. Each table contains several rows, and every row is divided into columns. This logical idea also describes how the data is stored physically: one row is saved, then the next, and so on.",
+                duration: 12350,
+                animation: showRowStoreIntro
+            },
+            {
+                title: "The Problem with Row-Stores",
+                text: "This arrangement is very efficient when a query needs to read entire rows. However, if the request focuses on just a few columns, the system ends up moving a lot of unnecessary data. Let's take a closer look to see why.",
+                duration: 9920,
+                animation: showRowStoreProblem
+            },
+            {
+                title: "Row-Oriented Storage Example",
+                text: "Let's start with row-oriented storage and its limitations. Imagine that we want to calculate the total quantity and weight of all items with code A048. In a traditional row-based table, the database engine must read every row completely, locate the column ITEM_no, and check whether its value matches A048. Only when a match is found can the values of QUANTITY and WEIGHT be used in the calculation.",
+                duration: 16390,
+                animation: showRowOrientedExample
+            },
+            {
+                title: "The Inefficiency of Row-Stores",
+                text: "If only a small number of rows actually contain A048, then the majority of the data read is simply thrown away. The problem becomes even more serious when the rows are wide and include many columns, which is very common in SAP application tables.",
+                duration: 10690,
+                animation: showRowStoreInefficiency
+            },
+            {
+                title: "Disk Reads and Indexes",
+                text: "To illustrate, suppose the average physical size of a row is two kilobytes, and each block of data holds sixteen kilobytes. This means that only eight rows can be read at once. The engine must scan through a large number of blocks, and many of those will not be stored in memory, forcing expensive disk reads. Indexes can be created to help reduce this problem, but they introduce extra work whenever values are updated. Because of this, indexes are best reserved only for the columns that are frequently used in queries.",
+                duration: 20390,
+                animation: showDiskReadsAndIndexes
+            },
+            {
+                title: "Introduction to Column-Stores",
+                text: "Now let's look at column-oriented storage as a solution. To avoid reading so much irrelevant information, databases can also store data by column instead of by row. In this design, all values of ITEM_no are grouped together, all QUANTITY values are placed together, and so on.",
+                duration: 11180,
+                animation: showColumnStoreIntro
+            },
+            {
+                title: "Querying in a Column-Store",
+                text: "When a query is executed with a condition like ITEM_no equals A048, the database can focus only on the column that matters. This makes the operation much faster, especially when combined with in-memory technology, since only the necessary column values are touched.",
+                duration: 11090,
+                animation: showColumnStoreQuerying
+            },
+            {
+                title: "Dictionary Encoding",
+                text: "But SAP HANA doesn't stop there. It also applies compression techniques to reduce storage and speed up access. The most important technique is called dictionary encoding. Instead of storing each value repeatedly, HANA assigns a small identifier to each unique value. The actual data is then represented using these compact identifiers.",
+                duration: 12210,
+                animation: showDictionaryEncoding
+            },
+            {
+                title: "Dictionary Encoding Example",
+                text: "Let me explain how dictionary encoding works. The best way to see this is through an example. The dictionary is shown at the top, while the column store is shown at the bottom. In the dictionary, each unique value gets assigned a small identifier. For example, A027 gets identifier 01, A035 gets identifier 02, A048 gets identifier 03, and A050 gets identifier 04.",
+                duration: 14640,
+                animation: showDictionaryExample
+            },
+            {
+                title: "Step-by-Step Query with Dictionary Encoding",
+                text: "Here's what happens step by step when we search for rows where ITEM_no equals A048. First, the engine looks into the dictionary and finds that A048 corresponds to the identifier 03. Second, with that identifier, the engine checks the ITEM_no column in the column store and finds all the rows that contain 03. Third, once the relevant rows are identified, the system goes to the QUANTITY and WEIGHT columns and collects the identifiers that correspond to those same rows. Fourth, these identifiers are then converted back into actual values using the dictionary. Finally, the values are added up to produce the requested totals.",
+                duration: 28560,
+                animation: showStepByStepQuery
+            },
+            {
+                title: "The Benefits of this Method",
+                text: "Notice that in this method, the database never reads entire rows. It reads only what is required, and even then, it uses small identifiers instead of large raw values. The savings in time and memory are substantial.",
+                duration: 8890,
+                animation: showBenefits
+            },
+            {
+                title: "The Trade-off: Writes",
+                text: "However, there's a trade-off. Columnar storage makes queries faster but introduces complications when writing or updating data. When a new value is inserted, the database must update both the dictionary, if the value is new, and the column store. This extra work can slow down insert and update operations.",
+                duration: 11400,
+                animation: showWriteTradeoff
+            },
+            {
+                title: "Strategy 1: Row-Store for Short-Lived Data",
+                text: "SAP HANA uses two strategies to limit the cost of writes. First, it uses row-store tables for short-lived data. Not all tables benefit from a column layout. Some contain temporary data that is written, read once or twice, and then deleted. For these cases, HANA keeps the traditional row-based structure, which makes writes faster.",
+                duration: 12480,
+                animation: showStrategy1
+            },
+            {
+                title: "Strategy 2: Delta Store and Delta Merge",
+                text: "Second, it uses a delta store with delta merge. For tables stored in columns, HANA writes changes first into a small structure called the delta store. At regular intervals, these changes are combined into the main column store through a process called delta merge. If a query arrives before the merge is complete, HANA can still access the fresh data from the delta store. Although this read is slightly less efficient, the delta store is small and therefore doesn't affect performance significantly.",
+                duration: 21830,
+                animation: showDeltaStore
+            },
+            {
+                title: "Recap of the Process",
+                text: "Let's recap the process with our example query. The request is 'Get the total quantity and weight for ITEM_no equals A048.' HANA checks the dictionary and sees that A048 maps to 03. It scans only the ITEM_no column for rows that contain 03. With those row numbers, it fetches the corresponding QUANTITY and WEIGHT values. The values are then added up to produce the totals. If recent updates exist, HANA also checks the delta store to ensure no data is missed.",
+                duration: 16440,
+                animation: showRecap
+            },
+            {
+                title: "Conclusion",
+                text: "In short, this approach reduces the amount of data read, saves memory, and avoids unnecessary disk operations, all while still returning the same result as a row-store database. Row storage is simple and works well when you often read or write full rows. Column storage is better for analytical queries that focus on a few fields. Dictionary encoding saves space and speeds up lookups. And delta store with delta merge keeps write performance acceptable while still supporting fast reads.",
+                duration: 19040,
+                animation: showConclusion
+            }
+        ];
+
+        // Sample data for animations
+        const sampleData = [
+            { ITEM_no: 'A027', QUANTITY: 150, WEIGHT: 2.5, PRICE: 12.99, CATEGORY: 'Electronics' },
+            { ITEM_no: 'A035', QUANTITY: 75, WEIGHT: 1.2, PRICE: 8.50, CATEGORY: 'Books' },
+            { ITEM_no: 'A048', QUANTITY: 200, WEIGHT: 3.1, PRICE: 15.75, CATEGORY: 'Electronics' },
+            { ITEM_no: 'A027', QUANTITY: 100, WEIGHT: 2.5, PRICE: 12.99, CATEGORY: 'Electronics' },
+            { ITEM_no: 'A050', QUANTITY: 50, WEIGHT: 0.8, PRICE: 5.25, CATEGORY: 'Office' },
+            { ITEM_no: 'A048', QUANTITY: 125, WEIGHT: 3.1, PRICE: 15.75, CATEGORY: 'Electronics' }
+        ];
+
+        function updateUI() {
+            const scene = scenes[currentScene];
+            document.getElementById('sceneIndicator').textContent = `Scene ${currentScene + 1} of ${scenes.length}: ${scene.title}`;
+            document.getElementById('textContent').textContent = scene.text;
+            document.getElementById('progressFill').style.width = `${((currentScene + 1) / scenes.length) * 100}%`;
+            
+            // Update button states
+            document.getElementById('prevBtn').disabled = currentScene === 0;
+            document.getElementById('nextBtn').disabled = currentScene === scenes.length - 1;
+        }
+
+        function startAnimation() {
+            if (isPlaying) return;
+            
+            isPlaying = true;
+            document.getElementById('playBtn').disabled = true;
+            document.getElementById('pauseBtn').disabled = false;
+            
+            const scene = scenes[currentScene];
+            scene.animation();
+            
+            sceneTimeout = setTimeout(() => {
+                if (currentScene < scenes.length - 1) {
+                    currentScene++;
+                    updateUI();
+                    startAnimation();
+                } else {
+                    stopAnimation();
+                }
+            }, scene.duration);
+        }
+
+        function pauseAnimation() {
+            isPlaying = false;
+            clearTimeout(sceneTimeout);
+            clearTimeout(animationTimeout);
+            
+            document.getElementById('playBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+        }
+
+        function stopAnimation() {
+            isPlaying = false;
+            clearTimeout(sceneTimeout);
+            clearTimeout(animationTimeout);
+            
+            document.getElementById('playBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+        }
+
+        function resetAnimation() {
+            stopAnimation();
+            currentScene = 0;
+            updateUI();
+            scenes[currentScene].animation();
+        }
+
+        function nextScene() {
+            if (currentScene < scenes.length - 1) {
+                stopAnimation();
+                currentScene++;
+                updateUI();
+                scenes[currentScene].animation();
+            }
+        }
+
+        function prevScene() {
+            if (currentScene > 0) {
+                stopAnimation();
+                currentScene--;
+                updateUI();
+                scenes[currentScene].animation();
+            }
+        }
+
+        // Animation functions for each scene
+        function showRowStoreIntro() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div class="table-container">
+                    <table class="data-table" id="introTable">
+                        <thead>
+                            <tr>
+                                <th>ITEM_no</th>
+                                <th>QUANTITY</th>
+                                <th>WEIGHT</th>
+                                <th>PRICE</th>
+                                <th>CATEGORY</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sampleData.map((row, index) => `
+                                <tr id="row-${index}">
+                                    <td>${row.ITEM_no}</td>
+                                    <td>${row.QUANTITY}</td>
+                                    <td>${row.WEIGHT}</td>
+                                    <td>${row.PRICE}</td>
+                                    <td>${row.CATEGORY}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            // Animate rows being highlighted sequentially
+            let rowIndex = 0;
+            function highlightNextRow() {
+                if (rowIndex > 0) {
+                    document.getElementById(`row-${rowIndex - 1}`).classList.remove('highlight-row');
+                }
+                if (rowIndex < sampleData.length) {
+                    document.getElementById(`row-${rowIndex}`).classList.add('highlight-row');
+                    rowIndex++;
+                    animationTimeout = setTimeout(highlightNextRow, 1500);
+                }
+            }
+            highlightNextRow();
+        }
+
+        function showRowStoreProblem() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ITEM_no</th>
+                                <th class="highlight-cell">QUANTITY</th>
+                                <th class="highlight-cell">WEIGHT</th>
+                                <th class="fade-out">PRICE</th>
+                                <th class="fade-out">CATEGORY</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sampleData.map((row, index) => `
+                                <tr>
+                                    <td>${row.ITEM_no}</td>
+                                    <td class="highlight-cell">${row.QUANTITY}</td>
+                                    <td class="highlight-cell">${row.WEIGHT}</td>
+                                    <td class="fade-out">${row.PRICE}</td>
+                                    <td class="fade-out">${row.CATEGORY}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                <div style="text-align: center; margin-top: 20px; color: #dc3545; font-weight: bold;">
+                    Query only needs 2 columns, but entire rows are read!
+                </div>
+            `;
+        }
+
+        function showRowOrientedExample() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px; font-weight: bold; color: #4facfe;">
+                    Query: SELECT SUM(QUANTITY), SUM(WEIGHT) WHERE ITEM_no = 'A048'
+                </div>
+                <div class="table-container">
+                    <table class="data-table" id="queryTable">
+                        <thead>
+                            <tr>
+                                <th>ITEM_no</th>
+                                <th>QUANTITY</th>
+                                <th>WEIGHT</th>
+                                <th>PRICE</th>
+                                <th>CATEGORY</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sampleData.map((row, index) => `
+                                <tr id="query-row-${index}">
+                                    <td>${row.ITEM_no}</td>
+                                    <td>${row.QUANTITY}</td>
+                                    <td>${row.WEIGHT}</td>
+                                    <td>${row.PRICE}</td>
+                                    <td>${row.CATEGORY}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            // Animate scanning each row
+            let rowIndex = 0;
+            function scanNextRow() {
+                if (rowIndex > 0) {
+                    document.getElementById(`query-row-${rowIndex - 1}`).classList.remove('highlight-row');
+                }
+                if (rowIndex < sampleData.length) {
+                    const row = document.getElementById(`query-row-${rowIndex}`);
+                    row.classList.add('highlight-row');
+                    
+                    // If this row matches A048, keep it highlighted
+                    if (sampleData[rowIndex].ITEM_no === 'A048') {
+                        setTimeout(() => {
+                            row.style.background = '#d4edda';
+                        }, 1000);
+                    }
+                    
+                    rowIndex++;
+                    animationTimeout = setTimeout(scanNextRow, 2000);
+                }
+            }
+            scanNextRow();
+        }
+
+        function showRowStoreInefficiency() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ITEM_no</th>
+                                <th>QUANTITY</th>
+                                <th>WEIGHT</th>
+                                <th>PRICE</th>
+                                <th>CATEGORY</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sampleData.map((row, index) => `
+                                <tr class="${row.ITEM_no === 'A048' ? 'highlight-row' : 'fade-out'}">
+                                    <td>${row.ITEM_no}</td>
+                                    <td>${row.QUANTITY}</td>
+                                    <td>${row.WEIGHT}</td>
+                                    <td>${row.PRICE}</td>
+                                    <td>${row.CATEGORY}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <div style="color: #28a745; font-weight: bold;">✓ Useful Data: 2 rows</div>
+                    <div style="color: #dc3545; font-weight: bold;">✗ Wasted Data: 4 rows</div>
+                </div>
+            `;
+        }
+
+        function showDiskReadsAndIndexes() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div style="display: flex; justify-content: space-around; align-items: center; height: 100%;">
+                    <div style="text-align: center;">
+                        <h3>Disk Blocks</h3>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                            ${Array.from({length: 8}, (_, i) => `
+                                <div id="block-${i}" style="width: 80px; height: 60px; background: #f8f9fa; border: 2px solid #ddd; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 0.8em;">
+                                    Block ${i + 1}
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div style="margin-top: 10px; font-size: 0.9em; color: #666;">
+                            16KB per block, 8 rows per block
+                        </div>
+                    </div>
+                    <div style="text-align: center;">
+                        <h3>Index</h3>
+                        <div style="background: white; border-radius: 8px; padding: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                            <div style="font-weight: bold; margin-bottom: 10px;">ITEM_no Index</div>
+                            <div style="font-size: 0.9em;">
+                                A027 → Blocks 1,4<br>
+                                A035 → Block 2<br>
+                                A048 → Blocks 3,6<br>
+                                A050 → Block 5
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Animate disk reads
+            let blockIndex = 0;
+            function highlightBlock() {
+                if (blockIndex > 0) {
+                    document.getElementById(`block-${blockIndex - 1}`).style.background = '#f8f9fa';
+                }
+                if (blockIndex < 8) {
+                    document.getElementById(`block-${blockIndex}`).style.background = '#fff3cd';
+                    blockIndex++;
+                    animationTimeout = setTimeout(highlightBlock, 800);
+                }
+            }
+            setTimeout(highlightBlock, 1000);
+        }
+
+        function showColumnStoreIntro() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px; font-weight: bold; color: #4facfe;">
+                    Column-Oriented Storage
+                </div>
+                <div class="column-store">
+                    <div class="column">
+                        <h4>ITEM_no</h4>
+                        ${sampleData.map(row => `<div class="column-value">${row.ITEM_no}</div>`).join('')}
+                    </div>
+                    <div class="column">
+                        <h4>QUANTITY</h4>
+                        ${sampleData.map(row => `<div class="column-value">${row.QUANTITY}</div>`).join('')}
+                    </div>
+                    <div class="column">
+                        <h4>WEIGHT</h4>
+                        ${sampleData.map(row => `<div class="column-value">${row.WEIGHT}</div>`).join('')}
+                    </div>
+                    <div class="column">
+                        <h4>PRICE</h4>
+                        ${sampleData.map(row => `<div class="column-value">${row.PRICE}</div>`).join('')}
+                    </div>
+                    <div class="column">
+                        <h4>CATEGORY</h4>
+                        ${sampleData.map(row => `<div class="column-value">${row.CATEGORY}</div>`).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function showColumnStoreQuerying() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px; font-weight: bold; color: #4facfe;">
+                    Query: ITEM_no = 'A048'
+                </div>
+                <div class="column-store">
+                    <div class="column" id="item-column">
+                        <h4>ITEM_no</h4>
+                        ${sampleData.map((row, index) => `<div class="column-value" id="item-${index}">${row.ITEM_no}</div>`).join('')}
+                    </div>
+                    <div class="column" style="opacity: 0.3;">
+                        <h4>QUANTITY</h4>
+                        ${sampleData.map(row => `<div class="column-value">${row.QUANTITY}</div>`).join('')}
+                    </div>
+                    <div class="column" style="opacity: 0.3;">
+                        <h4>WEIGHT</h4>
+                        ${sampleData.map(row => `<div class="column-value">${row.WEIGHT}</div>`).join('')}
+                    </div>
+                    <div class="column" style="opacity: 0.3;">
+                        <h4>PRICE</h4>
+                        ${sampleData.map(row => `<div class="column-value">${row.PRICE}</div>`).join('')}
+                    </div>
+                    <div class="column" style="opacity: 0.3;">
+                        <h4>CATEGORY</h4>
+                        ${sampleData.map(row => `<div class="column-value">${row.CATEGORY}</div>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            // Highlight matching values
+            setTimeout(() => {
+                sampleData.forEach((row, index) => {
+                    if (row.ITEM_no === 'A048') {
+                        document.getElementById(`item-${index}`).classList.add('highlight');
+                    }
+                });
+            }, 1000);
+        }
+
+        function showDictionaryEncoding() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px; font-weight: bold; color: #4facfe;">
+                    Dictionary Encoding Process
+                </div>
+                <div style="display: flex; justify-content: space-around; align-items: center;">
+                    <div>
+                        <h3>Original Column</h3>
+                        <div class="column">
+                            <h4>ITEM_no</h4>
+                            ${sampleData.map(row => `<div class="column-value">${row.ITEM_no}</div>`).join('')}
+                        </div>
+                    </div>
+                    <div style="font-size: 2em; color: #4facfe;">→</div>
+                    <div>
+                        <h3>Dictionary + Encoded Column</h3>
+                        <div style="display: flex; gap: 20px;">
+                            <div class="dictionary">
+                                <h4>Dictionary</h4>
+                                <div class="dict-entry">A027 → 01</div>
+                                <div class="dict-entry">A035 → 02</div>
+                                <div class="dict-entry">A048 → 03</div>
+                                <div class="dict-entry">A050 → 04</div>
+                            </div>
+                            <div class="column">
+                                <h4>ITEM_no (Encoded)</h4>
+                                ${sampleData.map(row => {
+                                    const id = row.ITEM_no === 'A027' ? '01' : 
+                                              row.ITEM_no === 'A035' ? '02' : 
+                                              row.ITEM_no === 'A048' ? '03' : '04';
+                                    return `<div class="column-value">${id}</div>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showDictionaryExample() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div class="dictionary-container">
+                    <div class="dictionary">
+                        <h3>Dictionary</h3>
+                        <div class="dict-entry" id="dict-a027">A027 → 01</div>
+                        <div class="dict-entry" id="dict-a035">A035 → 02</div>
+                        <div class="dict-entry" id="dict-a048">A048 → 03</div>
+                        <div class="dict-entry" id="dict-a050">A050 → 04</div>
+                    </div>
+                    <div class="column">
+                        <h4>ITEM_no Column Store</h4>
+                        ${sampleData.map((row, index) => {
+                            const id = row.ITEM_no === 'A027' ? '01' : 
+                                      row.ITEM_no === 'A035' ? '02' : 
+                                      row.ITEM_no === 'A048' ? '03' : '04';
+                            return `<div class="column-value" id="encoded-${index}">${id}</div>`;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+
+            // Animate the creation process
+            let step = 0;
+            function animateStep() {
+                const dictEntries = ['dict-a027', 'dict-a035', 'dict-a048', 'dict-a050'];
+                if (step < dictEntries.length) {
+                    document.getElementById(dictEntries[step]).classList.add('highlight');
+                    setTimeout(() => {
+                        document.getElementById(dictEntries[step]).classList.remove('highlight');
+                        step++;
+                        animationTimeout = setTimeout(animateStep, 1500);
+                    }, 1000);
+                }
+            }
+            setTimeout(animateStep, 1000);
+        }
+
+        function showStepByStepQuery() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px; font-weight: bold; color: #4facfe;">
+                    Step-by-Step Query: ITEM_no = 'A048'
+                </div>
+                <div class="dictionary-container">
+                    <div class="dictionary">
+                        <h3>Dictionary</h3>
+                        <div class="dict-entry" id="step-dict-a027">A027 → 01</div>
+                        <div class="dict-entry" id="step-dict-a035">A035 → 02</div>
+                        <div class="dict-entry" id="step-dict-a048">A048 → 03</div>
+                        <div class="dict-entry" id="step-dict-a050">A050 → 04</div>
+                    </div>
+                    <div class="column-store">
+                        <div class="column">
+                            <h4>ITEM_no</h4>
+                            ${sampleData.map((row, index) => {
+                                const id = row.ITEM_no === 'A027' ? '01' : 
+                                          row.ITEM_no === 'A035' ? '02' : 
+                                          row.ITEM_no === 'A048' ? '03' : '04';
+                                return `<div class="column-value" id="step-item-${index}">${id}</div>`;
+                            }).join('')}
+                        </div>
+                        <div class="column">
+                            <h4>QUANTITY</h4>
+                            ${sampleData.map((row, index) => `<div class="column-value" id="step-qty-${index}">${row.QUANTITY}</div>`).join('')}
+                        </div>
+                        <div class="column">
+                            <h4>WEIGHT</h4>
+                            ${sampleData.map((row, index) => `<div class="column-value" id="step-weight-${index}">${row.WEIGHT}</div>`).join('')}
+                        </div>
+                    </div>
+                </div>
+                <div id="step-indicator" style="text-align: center; margin-top: 20px; font-weight: bold; color: #28a745;"></div>
+            `;
+
+            const steps = [
+                { text: "Step 1: Look up 'A048' in dictionary → ID: 03", highlight: ['step-dict-a048'] },
+                { text: "Step 2: Find all rows with ID '03' in ITEM_no column", highlight: ['step-item-2', 'step-item-5'] },
+                { text: "Step 3: Get QUANTITY values for matching rows", highlight: ['step-qty-2', 'step-qty-5'] },
+                { text: "Step 4: Get WEIGHT values for matching rows", highlight: ['step-weight-2', 'step-weight-5'] },
+                { text: "Step 5: Calculate totals - QUANTITY: 325, WEIGHT: 6.2", highlight: [] }
+            ];
+
+            let stepIndex = 0;
+            function animateQueryStep() {
+                if (stepIndex > 0) {
+                    // Clear previous highlights
+                    steps[stepIndex - 1].highlight.forEach(id => {
+                        const element = document.getElementById(id);
+                        if (element) element.classList.remove('highlight');
+                    });
+                }
+                
+                if (stepIndex < steps.length) {
+                    const step = steps[stepIndex];
+                    document.getElementById('step-indicator').textContent = step.text;
+                    
+                    // Add new highlights
+                    step.highlight.forEach(id => {
+                        const element = document.getElementById(id);
+                        if (element) element.classList.add('highlight');
+                    });
+                    
+                    stepIndex++;
+                    animationTimeout = setTimeout(animateQueryStep, 4000);
+                }
+            }
+            setTimeout(animateQueryStep, 1000);
+        }
+
+        function showBenefits() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div style="display: flex; justify-content: space-around; align-items: center; height: 100%;">
+                    <div style="text-align: center; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                        <h3 style="color: #dc3545;">Row-Store</h3>
+                        <div style="font-size: 2em; margin: 10px 0;">📊</div>
+                        <div>Reads entire rows</div>
+                        <div>Large data transfer</div>
+                        <div>Memory intensive</div>
+                    </div>
+                    <div style="font-size: 3em; color: #4facfe;">VS</div>
+                    <div style="text-align: center; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                        <h3 style="color: #28a745;">Column-Store + Dictionary</h3>
+                        <div style="font-size: 2em; margin: 10px 0;">⚡</div>
+                        <div>Reads only needed columns</div>
+                        <div>Small identifiers</div>
+                        <div>Memory efficient</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showWriteTradeoff() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px; font-weight: bold; color: #dc3545;">
+                    Insert New Value: A055
+                </div>
+                <div class="dictionary-container">
+                    <div class="dictionary">
+                        <h3>Dictionary</h3>
+                        <div class="dict-entry">A027 → 01</div>
+                        <div class="dict-entry">A035 → 02</div>
+                        <div class="dict-entry">A048 → 03</div>
+                        <div class="dict-entry">A050 → 04</div>
+                        <div class="dict-entry" id="new-entry" style="background: #fff3cd; border-color: #ffc107;">A055 → 05</div>
+                    </div>
+                    <div class="column">
+                        <h4>ITEM_no Column</h4>
+                        <div class="column-value">01</div>
+                        <div class="column-value">02</div>
+                        <div class="column-value">03</div>
+                        <div class="column-value">01</div>
+                        <div class="column-value">04</div>
+                        <div class="column-value">03</div>
+                        <div class="column-value" id="new-value" style="background: #fff3cd; border-color: #ffc107;">05</div>
+                    </div>
+                </div>
+                <div style="text-align: center; margin-top: 20px; color: #dc3545; font-weight: bold;">
+                    Extra work: Update dictionary + Update column store
+                </div>
+            `;
+
+            // Animate the insertion
+            setTimeout(() => {
+                document.getElementById('new-entry').style.background = '#d4edda';
+                document.getElementById('new-entry').style.borderColor = '#28a745';
+                document.getElementById('new-value').style.background = '#d4edda';
+                document.getElementById('new-value').style.borderColor = '#28a745';
+            }, 2000);
+        }
+
+        function showStrategy1() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div style="display: flex; justify-content: space-around; align-items: center; height: 100%;">
+                    <div style="text-align: center; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                        <h3 style="color: #4facfe;">Temporary Data</h3>
+                        <div style="font-size: 1.5em; margin: 10px 0;">⏱️</div>
+                        <div>Short-lived</div>
+                        <div>Frequent writes</div>
+                        <div>Few reads</div>
+                        <div style="margin-top: 15px; padding: 10px; background: #e3f2fd; border-radius: 5px;">
+                            <strong>Use Row-Store</strong>
+                        </div>
+                    </div>
+                    <div style="text-align: center; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                        <h3 style="color: #28a745;">Analytical Data</h3>
+                        <div style="font-size: 1.5em; margin: 10px 0;">📊</div>
+                        <div>Long-lived</div>
+                        <div>Few writes</div>
+                        <div>Many reads</div>
+                        <div style="margin-top: 15px; padding: 10px; background: #e8f5e8; border-radius: 5px;">
+                            <strong>Use Column-Store</strong>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showDeltaStore() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div class="delta-container">
+                    <div class="main-store">
+                        <div class="store-title">Main Column Store</div>
+                        <div class="column-store">
+                            <div class="column">
+                                <h4>ITEM_no</h4>
+                                <div class="column-value">01</div>
+                                <div class="column-value">02</div>
+                                <div class="column-value">03</div>
+                                <div class="column-value">01</div>
+                                <div class="column-value">04</div>
+                                <div class="column-value">03</div>
+                            </div>
+                            <div class="column">
+                                <h4>QUANTITY</h4>
+                                <div class="column-value">150</div>
+                                <div class="column-value">75</div>
+                                <div class="column-value">200</div>
+                                <div class="column-value">100</div>
+                                <div class="column-value">50</div>
+                                <div class="column-value">125</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="merge-arrow">⟸</div>
+                    <div class="delta-store">
+                        <div class="store-title">Delta Store</div>
+                        <div class="column-store">
+                            <div class="column">
+                                <h4>ITEM_no</h4>
+                                <div class="column-value" id="delta-item" style="background: #fff3cd;">05</div>
+                            </div>
+                            <div class="column">
+                                <h4>QUANTITY</h4>
+                                <div class="column-value" id="delta-qty" style="background: #fff3cd;">80</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div style="text-align: center; margin-top: 20px; font-weight: bold; color: #4facfe;">
+                    New data written to Delta Store, merged periodically
+                </div>
+            `;
+
+            // Animate delta merge
+            setTimeout(() => {
+                document.getElementById('delta-item').style.background = '#d4edda';
+                document.getElementById('delta-qty').style.background = '#d4edda';
+            }, 3000);
+        }
+
+        function showRecap() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px; font-weight: bold; color: #4facfe;">
+                    Complete Process Recap
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; height: 100%;">
+                    <div style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                        <h4>1. Dictionary Lookup</h4>
+                        <div>A048 → 03</div>
+                    </div>
+                    <div style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                        <h4>2. Column Scan</h4>
+                        <div>Find rows with ID 03</div>
+                    </div>
+                    <div style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                        <h4>3. Fetch Values</h4>
+                        <div>Get QUANTITY & WEIGHT</div>
+                    </div>
+                    <div style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                        <h4>4. Check Delta Store</h4>
+                        <div>Include recent updates</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showConclusion() {
+            const animationArea = document.getElementById('animationArea');
+            animationArea.innerHTML = `
+                <div style="text-align: center; height: 100%; display: flex; flex-direction: column; justify-content: center;">
+                    <h2 style="color: #4facfe; margin-bottom: 30px;">Key Takeaways</h2>
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                        <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                            <div style="font-size: 2em; margin-bottom: 10px;">📊</div>
+                            <h4>Row Storage</h4>
+                            <p>Best for full-row operations</p>
+                        </div>
+                        <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                            <div style="font-size: 2em; margin-bottom: 10px;">📈</div>
+                            <h4>Column Storage</h4>
+                            <p>Best for analytical queries</p>
+                        </div>
+                        <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                            <div style="font-size: 2em; margin-bottom: 10px;">🗜️</div>
+                            <h4>Dictionary Encoding</h4>
+                            <p>Saves space and speeds lookups</p>
+                        </div>
+                        <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                            <div style="font-size: 2em; margin-bottom: 10px;">⚡</div>
+                            <h4>Delta Store</h4>
+                            <p>Optimizes write performance</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Initialize the animation
+        updateUI();
+        scenes[currentScene].animation();
+    </script>
+</body>
+</html>
+

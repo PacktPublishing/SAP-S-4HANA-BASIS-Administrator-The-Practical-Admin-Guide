@@ -1,0 +1,3 @@
+# Command line to format trace at operating system level
+# Just change the file name, Do not touch the gawk part
+cat nameserver_alert_vhcala4hci.trc | gawk '(($4 == "e") || ($4 == "w")) { split($0,tokens," : ");printf("%s %s %s %-s :::\n%s\n\n", $4, $2, $3, $5, tokens[2]);}'

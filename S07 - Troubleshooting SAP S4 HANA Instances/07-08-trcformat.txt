@@ -1,0 +1,7 @@
+#Save this file as trcformat
+#change the permission with chmod u+x trcformat
+#TO EXECUTE:
+#cat nameserver_alert_vhcala4hci.trc | ./trcformat
+/bin/bash
+gawk '(($4 == "e") || ($4 == "w")) { split($0,tokens," : ");printf("%s %s %s %-s :::\n%s\n\n", $4, $2, $3, $5, tokens[2]);}'
+

@@ -1,0 +1,13 @@
+# Listing symbolic links
+ls -liart  /usr/sap/HDB/HDB02
+ls -liart /usr/sap/HDB/SYS/exe/hdb
+ls -liart /usr/sap/HDB/SYS/global
+ls -liart /usr/sap/HDB/SYS/profile
+
+# HDB Parameter Files
+cat /hana/shared/HDB/global/hdb/custom/config/global.ini
+
+
+
+
+

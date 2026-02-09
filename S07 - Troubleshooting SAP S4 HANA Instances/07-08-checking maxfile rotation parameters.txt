@@ -1,0 +1,4 @@
+#Checking size and rotation for trace files on hana
+#The exact location may be diferent in your environment but the patter is similar
+cd /hana/shared/HDB/exe/linuxx86_64/HDB_2.00.075.00.1702888292_3d661c7e31a0f09a97842cf5573fa17ebca8c6f4/config/
+cat global.ini | grep maxfile

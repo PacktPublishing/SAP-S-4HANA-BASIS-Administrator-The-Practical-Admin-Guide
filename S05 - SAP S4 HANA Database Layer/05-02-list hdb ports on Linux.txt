@@ -1,0 +1,2 @@
+# List Hana Ports
+sudo ss -tlunp | grep hdb

@@ -1,0 +1,7 @@
+# Link Used on the Lecture
+# If you can't find it or the link is broken, go to google and search HP drivers for sap
+https://support.hp.com/br-pt/document/ish_8903199-8895791-16
+
+# SAP Note mentioned in the Lecture
+# Please note that you must have a valid user support to access it. I can't provide sap notes.
+https://me.sap.com/notes/1036961
